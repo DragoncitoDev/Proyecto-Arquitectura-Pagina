@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}{{ titulo }} · Despacho Arq. Cruz Ariza Simon{% endblock %}
+{% block app_attrs %}data-gav="5"{% endblock %}
+
+{% block content %}
+<div class="gav-band">
+  <div class="gav-band-left">
+    <a href="{% url 'cliente_list' %}" class="btn btn-oncolor">
+      <i data-lucide="arrow-left" class="icon-sm"></i>
+      <span>Clientes</span>
+    </a>
+    <h2 class="gav-title">
+      <span class="gav-num">05</span>
+      <span>{{ titulo }}</span>
+    </h2>
+  </div>
+</div>
+
+<main class="sgc-page" style="max-width:740px;">
+  <section class="sheet-box sheet-accent-negro">
+    <div class="sheet-head">
+      <h3>Ficha de Registro de Cliente</h3>
+      <span class="mono" style="font-size:12px;color:var(--muted);">Cartera del Despacho</span>
+    </div>
+    <div class="sheet-body">
+      <form method="post" class="django-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div style="display:flex;gap:10px;padding-top:8px;">
+          <button type="submit" class="btn btn-primary">
+            <i data-lucide="check" class="icon-sm"></i>
+            <span>Guardar</span>
+          </button>
+          <a href="{% url 'cliente_list' %}" class="btn btn-quiet">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+{% endblock %}

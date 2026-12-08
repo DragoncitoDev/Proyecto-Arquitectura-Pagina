@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}Directorio de Contactos · Despacho Arq. Cruz Ariza Simon{% endblock %}
+{% block app_attrs %}data-gav="5"{% endblock %}
+{% block archivero_path %}Archivero / Gaveta 05: DIRECTORIO DE CONTACTOS{% endblock %}
+{% block archivero_crumbs %}{{ contactos|length }} contacto{{ contactos|length|pluralize:"s" }}{% endblock %}
+
+{% block content %}
+<div class="gav-band">
+  <div class="gav-band-left">
+    <a href="{% url 'dashboard' %}" class="btn btn-oncolor">
+      <i data-lucide="arrow-left" class="icon-sm"></i>
+      <span>Archivero</span>
+    </a>
+    <h2 class="gav-title">
+      <span class="gav-num">05</span>
+      <span>Directorio Compartido de Contactos</span>
+    </h2>
+  </div>
+  <div class="gav-band-right">
+    <span class="gav-count">{{ contactos|length }} contacto{{ contactos|length|pluralize:"s" }}</span>
+  </div>
+</div>
+
+<main class="sgc-page">
+  <div class="sgc-grid-split">
+    <section class="sheet-box sheet-accent-negro">
+      <div class="sheet-head">
+        <h3>Agregar Contacto</h3>
+        <i data-lucide="user-plus" class="icon-sm"></i>
+      </div>
+      <div class="sheet-body">
+        <form method="post" class="django-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="check" class="icon-sm"></i>
+            <span>Guardar Contacto</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <div>
+      <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ q }}" class="input" placeholder="Buscar por nombre, especialidad o teléfono...">
+        <select name="tipo" class="select">
+          <option value="">Todos los tipos</option>
+          <option value="proveedor" {% if tipo == 'proveedor' %}selected{% endif %}>Proveedor</option>
+          <option value="laboratorio" {% if tipo == 'laboratorio' %}selected{% endif %}>Laboratorio</option>
+          <option value="contratista" {% if tipo == 'contratista' %}selected{% endif %}>Maestro / Contratista</option>
+          <option value="gestor" {% if tipo == 'gestor' %}selected{% endif %}>Dependencia / Gestor</option>
+        </select>
+        <button type="submit" class="btn btn-primary">
+          <i data-lucide="filter" class="icon-sm"></i>
+          <span>Filtrar</span>
+        </button>
+        {% if q or tipo %}
+        <a href="{% url 'contacto_list' %}" class="btn btn-quiet">Limpiar</a>
+        {% endif %}
+      </form>
+
+      <section class="sheet-box sheet-accent-negro">
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Especialidad</th>
+                <th>Teléfono</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in contactos %}
+              <tr>
+                <td style="font-weight:700;">{{ c.nombre }}</td>
+                <td><span class="sgc-badge">{{ c.get_tipo_display }}</span></td>
+                <td>{{ c.especialidad|default:"—" }}</td>
+                <td class="mono" style="font-size:13px;">{{ c.telefono }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:34px;">Sin contactos registrados.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+{% endblock %}

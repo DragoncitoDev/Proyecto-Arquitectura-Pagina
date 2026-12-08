@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+{% block title %}Archivero Central · Despacho Arq. Cruz Ariza Simon{% endblock %}
+
+{% block content %}
+<div class="only-actual" style="flex:1;display:flex;flex-direction:column;">
+<main class="view view-in">
+  <!-- Archivero de Cinco Gavetas -->
+  <div class="cabinet" style="padding-bottom: 18px;">
+    <section class="cabinet-intro">
+      <h1 class="display">Todo el archivo del despacho, a la vista.</h1>
+      <p class="lede">Cinco gavetas ordenan la obra viva, los expedientes digitales, los trámites, la bitácora técnica y la cartera del despacho.</p>
+
+      <div class="cabinet-stats" aria-label="Indicadores clave del despacho">
+        <div><b>{{ kpi.activos }}</b><span>Obras activas</span></div>
+        <div><b>{{ kpi.cumplimiento_semanal }}%</b><span>Bitácora</span></div>
+        <div><b>{{ kpi.incidencias_resueltas_pct }}%</b><span>Resueltas</span></div>
+      </div>
+
+      <div class="cabinet-foot">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <a href="{% url 'bitacora_incidencias' %}" class="btn">
+            <i data-lucide="book-open-check" class="icon-sm"></i>
+            <span>Bitácora / Incidencia</span>
+          </a>
+          {% if rol != 'maestro' %}
+          <a href="{% url 'proyecto_create' %}" class="btn btn-primary">
+            <i data-lucide="folder-plus" class="icon-sm"></i>
+            <span>Nuevo Proyecto</span>
+          </a>
+          {% endif %}
+        </div>
+        <span class="cabinet-cue">Seleccione una gaveta operativa</span>
+      </div>
+    </section>
+
+    <section class="drawers" aria-label="Gavetas del archivero">
+      <a href="{% url 'proyecto_list' %}?estatus=activo" class="drawer-panel" data-gav="1" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 01</span>
+          <span>{{ kpi.activos }} activas · {{ kpi.cerrados }} cerradas</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">PROYECTOS ACTIVOS</span>
+          <span class="d-sub">Obras en curso y control de 8 etapas</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+
+      <a href="{% url 'proyecto_list' %}" class="drawer-panel" data-gav="2" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 02</span>
+          <span>Supabase Storage</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">EXPEDIENTES Y PLANOS</span>
+          <span class="d-sub">Planos DWG, PDF, contratos y entregas</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+
+      <a href="{% url 'proyecto_list' %}" class="drawer-panel" data-gav="3" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 03</span>
+          <span>{{ tramites_alerta|length }} pendientes</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">PERMISOS Y TRÁMITES</span>
+          <span class="d-sub">Licencias municipales, uso de suelo y DRO</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+
+      <a href="{% url 'bitacora_incidencias' %}" class="drawer-panel" data-gav="4" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 04</span>
+          <span>{{ kpi.lecciones_documentadas }} fichas técnicas</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">BITÁCORA Y LECCIONES</span>
+          <span class="d-sub">Supervisión en campo e incidencias resueltas</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+
+      {% if rol != 'maestro' %}
+      <a href="{% url 'cliente_list' %}" class="drawer-panel" data-gav="5" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 05</span>
+          <span>{{ kpi.tasa_recomendacion }}% recomendación</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">CLIENTES Y ADMINISTRACIÓN</span>
+          <span class="d-sub">Cartera de clientes, rayas y directorio</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+      {% else %}
+      <a href="{% url 'proyecto_list' %}" class="drawer-panel" data-gav="5" style="text-decoration:none;">
+        <span class="d-top">
+          <span>Gaveta 05</span>
+          <span>Consulta en campo</span>
+        </span>
+        <span class="d-bottom">
+          <span class="d-title">ARCHIVO GENERAL DE OBRAS</span>
+          <span class="d-sub">Historial completo de proyectos</span>
+        </span>
+        <span class="d-arrow" aria-hidden="true"><i data-lucide="arrow-up-right" class="icon"></i></span>
+      </a>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- Tablero Operativo y KPIs en vivo -->
+  <div class="sgc-page" style="padding-top: 12px;">
+    <div class="kpi-grid">
+      <div class="kpi-box kpi-rosa">
+        <span class="kpi-label">Obras en Ejecución / Gestión</span>
+        <div class="kpi-val">{{ kpi.activos }}</div>
+        <span class="kpi-note">{{ kpi.cerrados }} viviendas entregadas</span>
+      </div>
+      <div class="kpi-box kpi-amarillo">
+        <span class="kpi-label">Cumplimiento Semanal Bitácora</span>
+        <div class="kpi-val">{{ kpi.cumplimiento_semanal }}%</div>
+        <span class="kpi-note">Meta del despacho: &ge; 90%</span>
+      </div>
+      <div class="kpi-box kpi-verde">
+        <span class="kpi-label">Tasa de Recomendación Directa</span>
+        <div class="kpi-val">{{ kpi.tasa_recomendacion }}%</div>
+        <span class="kpi-note">Meta histórica: 80%</span>
+      </div>
+      <div class="kpi-box kpi-morado">
+        <span class="kpi-label">Incidencias Resueltas</span>
+        <div class="kpi-val">{{ kpi.incidencias_resueltas_pct }}%</div>
+        <span class="kpi-note">{{ kpi.lecciones_documentadas }} fichas técnicas guardadas</span>
+      </div>
+    </div>
+
+    <div class="sgc-grid-2">
+      <!-- Proyectos Activos -->
+      <section class="sheet-box sheet-accent-rosa">
+        <div class="sheet-head">
+          <h3>Proyectos Activos en el Archivero</h3>
+          <a href="{% url 'proyecto_list' %}" class="btn btn-quiet" style="min-height:36px;padding:0 12px;font-size:12px;">
+            <span>Ver todos</span>
+            <i data-lucide="arrow-right" class="icon-sm"></i>
+          </a>
+        </div>
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Obra / Cliente</th>
+                <th>Etapa Actual</th>
+                <th style="width:130px;">Avance</th>
+                <th style="text-align:right;">Expediente</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in proyectos_activos %}
+              <tr>
+                <td>
+                  <div style="font-weight:700;">{{ p.nombre_obra }}</div>
+                  <div class="mono" style="font-size:12px;color:var(--muted);">{{ p.cliente.nombre }}</div>
+                </td>
+                <td><span class="sgc-badge">{{ p.get_etapa_actual_display }}</span></td>
+                <td>
+                  <div class="prog-track" style="margin-bottom:4px;">
+                    <div class="prog-fill" style="width: {{ p.porcentaje_avance }}%;"></div>
+                  </div>
+                  <span class="mono" style="font-size:11.5px;color:var(--muted);">{{ p.porcentaje_avance }}%</span>
+                </td>
+                <td style="text-align:right;">
+                  <a href="{% url 'proyecto_detail' p.pk %}" class="btn btn-primary" style="min-height:36px;padding:0 12px;font-size:12px;">
+                    <span>Abrir</span>
+                    <i data-lucide="arrow-up-right" class="icon-sm"></i>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:32px;">No hay proyectos activos registrados.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Alertas de Trámites e Incidencias Abiertas -->
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <section class="sheet-box sheet-accent-verde">
+          <div class="sheet-head">
+            <h3>Alertas de Trámites Pendientes</h3>
+            <span class="mono" style="font-size:12px;color:var(--muted);">{{ tramites_alerta|length }}</span>
+          </div>
+          <ul class="sgc-list">
+            {% for t in tramites_alerta %}
+            <li>
+              <div style="min-width:0;">
+                <div style="font-weight:600;font-size:14px;">{{ t.tipo_tramite }}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:3px;">{{ t.proyecto.nombre_obra }} · Etapa {{ t.etapa }}</div>
+              </div>
+              <span class="sgc-badge {% if t.estatus == 'pendiente' %}b-amarillo{% else %}b-morado{% endif %}">
+                {{ t.get_estatus_display }}
+              </span>
+            </li>
+            {% empty %}
+            <li style="color:var(--muted);font-size:13.5px;">Sin trámites pendientes por atender.</li>
+            {% endfor %}
+          </ul>
+        </section>
+
+        <section class="sheet-box sheet-accent-morado">
+          <div class="sheet-head">
+            <h3>Incidencias Técnicas Abiertas</h3>
+            <span class="mono" style="font-size:12px;color:var(--muted);">{{ incidencias_abiertas|length }}</span>
+          </div>
+          <ul class="sgc-list">
+            {% for inc in incidencias_abiertas %}
+            <li>
+              <div>
+                <div style="font-weight:600;font-size:14px;color:var(--rosa);">{{ inc.titulo_tecnico }}</div>
+                <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:3px;">{{ inc.proyecto.nombre_obra }} · {{ inc.fecha }}</div>
+              </div>
+              <span class="sgc-badge b-rosa">Abierta</span>
+            </li>
+            {% empty %}
+            <li style="color:var(--muted);font-size:13.5px;">Cero incidencias abiertas en obra.</li>
+            {% endfor %}
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer class="cabinet-footer">
+    <span>Archivero Central / Despacho Arq. Cruz Ariza Simon</span>
+    <span class="cabinet-date">Rol activo: {{ rol|upper }}</span>
+  </footer>
+</main>
+</div>
+
+<!-- =========================================================
+     MODO ARCHIVERO 3D (Basado en Base html/SistemaArquitectura.html)
+     ========================================================= -->
+<div class="only-archivero archivero-shell">
+  <!-- Vista A: Archivero de 5 gavetas -->
+  <main id="arch-view-cabinet" class="view view-in">
+    <div class="cabinet">
+      <section class="cabinet-intro">
+        <h1 class="display">Todo el archivo del despacho, a la vista.</h1>
+        <p class="lede">Cinco gavetas ordenan la obra viva, los planos, los trámites, la bitácora y la administración. Elija una y sus carpetas salen a la mesa.</p>
+
+        <div class="cabinet-stats" aria-label="Contenido del archivero">
+          <div><b>05</b><span>Gavetas</span></div>
+          <div><b>{{ total_proyectos }}</b><span>Expedientes</span></div>
+          <div><b>{{ total_documentos }}</b><span>Documentos</span></div>
+        </div>
+
+        <div class="cabinet-foot">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            {% if rol != 'maestro' %}
+            <a href="{% url 'proyecto_create' %}" class="btn btn-primary">
+              <i data-lucide="folder-plus" class="icon-sm"></i>
+              <span>Nuevo proyecto</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'bitacora_incidencias' %}" class="btn">
+              <i data-lucide="book-open-check" class="icon-sm"></i>
+              <span>Bitácora</span>
+            </a>
+          </div>
+          <span class="cabinet-cue">Elija una gaveta</span>
+        </div>
+      </section>
+
+      <section class="drawers" id="cabinet-drawers-list" aria-label="Gavetas del archivero"></section>
+    </div>
+
+    <footer class="cabinet-footer">
+      <span>Archivero central / Vista general</span>
+      <span class="cabinet-date" id="cabinet-date"></span>
+      <button type="button" onclick="window.setSgcUiMode('actual')">Ver tablero operativo clásico</button>
+    </footer>
+  </main>
+
+  <!-- Vista B: Gaveta abierta con carrusel CoverFlow 3D -->
+  <section id="arch-view-carousel" class="view arch-carousel-view hidden">
+    <div class="gav-band">
+      <div class="gav-band-left">
+        <button type="button" class="btn btn-oncolor" onclick="window.__archiveroShowCabinet && window.__archiveroShowCabinet()">
+          <i data-lucide="arrow-left" class="icon-sm"></i>
+          <span>Cerrar gaveta</span>
+        </button>
+        <h2 class="gav-title">
+          <span class="gav-num" id="carousel-drawer-badge">01</span>
+          <span id="carousel-drawer-title">PROYECTOS ACTIVOS</span>
+        </h2>
+      </div>
+      <div class="gav-band-right">
+        <span class="gav-count" id="carousel-drawer-count">0 expedientes · 0 archivos</span>
+        <a href="{% url 'proyecto_create' %}" id="carousel-new-folder-top" class="btn btn-oncolor">
+          <i data-lucide="folder-plus" class="icon-sm"></i>
+          <span class="new-folder-label">Nueva carpeta</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="carousel-stage" id="coverflow-stage">
+      <button type="button" class="carousel-arrow carousel-arrow-prev" id="carousel-prev-btn" title="Carpeta anterior (flecha izquierda)" aria-label="Carpeta anterior">
+        <i data-lucide="chevron-left" class="icon"></i>
+      </button>
+      <div id="coverflow-track" class="carousel-track"></div>
+      <button type="button" class="carousel-arrow carousel-arrow-next" id="carousel-next-btn" title="Carpeta siguiente (flecha derecha)" aria-label="Carpeta siguiente">
+        <i data-lucide="chevron-right" class="icon"></i>
+      </button>
+      <div class="stage-rule" aria-hidden="true"></div>
+    </div>
+
+    <div class="carousel-foot">
+      <div class="selected-line">
+        <div>
+          <h3 class="selected-title" id="carousel-selected-title">—</h3>
+          <p class="selected-meta" id="carousel-selected-meta">—</p>
+        </div>
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="open-folder-btn">
+            <i data-lucide="folder-open" class="icon-sm"></i>
+            <span class="long">Abrir carpeta</span><span class="short">Abrir</span>
+          </button>
+          <a href="{% url 'proyecto_create' %}" id="carousel-new-folder-foot" class="btn">
+            <i data-lucide="folder-plus" class="icon-sm"></i>
+            <span class="long new-folder-label">Nueva carpeta</span><span class="short">Nueva</span>
+          </a>
+          <button type="button" class="btn" onclick="window.openSearchModal()">
+            <i data-lucide="search" class="icon-sm"></i>
+            <span class="long">Buscar</span><span class="short">Buscar</span>
+          </button>
+          <span class="action-hint">← → mover · Enter abrir · Esc volver</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vista C: Interior de carpeta -->
+  <section id="arch-view-folder" class="view arch-folder-view hidden">
+    <div class="folder-top">
+      <div class="folder-top-left">
+        <button type="button" class="btn btn-oncolor" onclick="window.__archiveroBackToCarousel && window.__archiveroBackToCarousel()">
+          <i data-lucide="arrow-left" class="icon-sm"></i>
+          <span>Carpetas</span>
+        </button>
+        <span class="folder-top-label" id="inside-folder-drawer">Gaveta 01 · Proyectos activos</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="#" id="inside-upload-btn" class="btn btn-oncolor hidden">
+          <i data-lucide="file-plus-2" class="icon-sm"></i>
+          <span>Guardar archivo</span>
+        </a>
+        <a href="#" id="inside-open-full-btn" class="btn btn-paper hidden">
+          <i data-lucide="external-link" class="icon-sm"></i>
+          <span>Expediente completo</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="folder-main">
+      <div class="folder-head">
+        <div>
+          <div class="folder-tags">
+            <span class="tag tag-strong" id="inside-folder-code">PRY-001</span>
+            <span class="tag" id="inside-folder-status">En curso</span>
+          </div>
+          <h2 id="inside-folder-title">Proyecto</h2>
+          <p class="folder-desc" id="inside-folder-desc"></p>
+        </div>
+        <div class="folder-count">
+          <span>Documentos</span>
+          <b id="inside-folder-count">0</b>
+        </div>
+      </div>
+
+      <div id="inside-files-grid" class="files-grid"></div>
+    </div>
+  </section>
+</div>
+
+{{ archivero_gavetas|json_script:"archivero-drawers-data" }}
+{% endblock %}

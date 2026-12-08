@@ -1,0 +1,549 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}{{ proyecto.nombre_obra }} · Expediente Digital{% endblock %}
+{% block app_attrs %}data-gav="1"{% endblock %}
+{% block archivero_path %}Archivero / Gaveta 01 / {{ proyecto.nombre_obra }}{% endblock %}
+{% block archivero_crumbs %}PRY-{{ proyecto.pk|stringformat:"03d" }} · {{ documentos.count }} documento{{ documentos.count|pluralize:"s" }}{% endblock %}
+
+{% block content %}
+<div class="folder-top">
+  <div class="folder-top-left">
+    <a href="{% url 'proyecto_list' %}" class="btn btn-oncolor">
+      <i data-lucide="arrow-left" class="icon-sm"></i>
+      <span>Carpetas</span>
+    </a>
+    <span class="folder-top-label">Gaveta 01 · Expediente Digital PRY-{{ proyecto.pk|stringformat:"03d" }}</span>
+  </div>
+
+  {% if rol != 'maestro' %}
+  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+    <a href="{% url 'proyecto_edit' proyecto.pk %}" class="btn btn-oncolor">
+      <i data-lucide="pencil" class="icon-sm"></i>
+      <span>Editar Datos</span>
+    </a>
+    {% if proyecto.estatus == 'activo' and proyecto.etapa_actual < 8 %}
+    <form method="post" action="{% url 'proyecto_avanzar_etapa' proyecto.pk %}" style="margin:0;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="siguiente_etapa">
+      <button type="submit" class="btn btn-paper">
+        <span>Avanzar a Etapa {{ proyecto.etapa_actual|add:1 }}</span>
+        <i data-lucide="arrow-right" class="icon-sm"></i>
+      </button>
+    </form>
+    {% endif %}
+    {% if proyecto.estatus != 'cerrado' and proyecto.etapa_actual == 8 %}
+    <form method="post" action="{% url 'proyecto_avanzar_etapa' proyecto.pk %}" style="margin:0;">
+      {% csrf_token %}
+      <input type="hidden" name="accion" value="cerrar_obra">
+      <button type="submit" class="btn btn-paper">
+        <i data-lucide="check-circle-2" class="icon-sm"></i>
+        <span>Cerrar Obra (Validar Constancia)</span>
+      </button>
+    </form>
+    {% endif %}
+    {% if rol == 'arquitecto' %}
+    <form method="post" action="{% url 'proyecto_eliminar' proyecto.pk %}" style="margin:0;" onsubmit="return confirm('¿Eliminar este proyecto? Solo se permite si no tiene historial asociado.');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-oncolor" title="Eliminar proyecto sin historial">
+        <i data-lucide="trash-2" class="icon-sm"></i>
+        <span>Eliminar</span>
+      </button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<main class="folder-main">
+  <!-- Encabezado estilo interior de carpeta -->
+  <div class="folder-head" style="margin-bottom:20px;">
+    <div>
+      <div class="folder-tags">
+        <span class="tag tag-strong">PRY-{{ proyecto.pk|stringformat:"03d" }}</span>
+        <span class="tag">{{ proyecto.get_estatus_display }}</span>
+        <span class="tag" style="color:var(--verde);border-color:var(--verde);">Recuperado en {{ tiempo_localizacion_ms }} ms</span>
+      </div>
+      <h2>{{ proyecto.nombre_obra }}</h2>
+      <p class="folder-desc">
+        <strong>Cliente:</strong> {{ proyecto.cliente.nombre }} ({{ proyecto.cliente.telefono }}) ·
+        <strong>Ubicación:</strong> {{ proyecto.ubicacion }}
+      </p>
+    </div>
+    <div class="folder-count">
+      <span>Avance de Obra</span>
+      <b>{{ proyecto.porcentaje_avance }}%</b>
+    </div>
+  </div>
+
+  <!-- Barra de progreso de etapa -->
+  <div class="sheet-box" style="padding:14px 18px;margin-bottom:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;">
+      <span class="mono" style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;">
+        <strong>Etapa Actual:</strong> {{ proyecto.get_etapa_actual_display }}
+      </span>
+      <span class="mono" style="font-size:12px;color:var(--muted);">Etapa {{ proyecto.etapa_actual }} de 8</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" style="width: {{ proyecto.porcentaje_avance }}%;"></div>
+    </div>
+  </div>
+
+  <!-- Pestañas de navegación del expediente -->
+  <div class="sgc-tabs" role="tablist">
+    <button type="button" class="sgc-tab-btn is-active" data-tab="tab-docs" onclick="switchExpTab('tab-docs', this)">
+      <i data-lucide="files" class="icon-sm"></i>
+      <span>Expediente Digital ({{ documentos.count }})</span>
+    </button>
+    <button type="button" class="sgc-tab-btn" data-tab="tab-tramites" onclick="switchExpTab('tab-tramites', this)">
+      <i data-lucide="clipboard-check" class="icon-sm"></i>
+      <span>Checklist Trámites ({{ tramites.count }})</span>
+    </button>
+    {% if rol != 'maestro' %}
+    <button type="button" class="sgc-tab-btn" data-tab="tab-pagos" onclick="switchExpTab('tab-pagos', this)">
+      <i data-lucide="wallet" class="icon-sm"></i>
+      <span>Pagos y Rayas ({{ pagos.count }})</span>
+    </button>
+    {% endif %}
+    <button type="button" class="sgc-tab-btn" data-tab="tab-obra" onclick="switchExpTab('tab-obra', this)">
+      <i data-lucide="hard-hat" class="icon-sm"></i>
+      <span>Bitácora e Incidencias</span>
+    </button>
+    <button type="button" class="sgc-tab-btn" data-tab="tab-contactos" onclick="switchExpTab('tab-contactos', this)">
+      <i data-lucide="users-round" class="icon-sm"></i>
+      <span>Equipo / Proveedores</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Expediente Digital -->
+  <section id="tab-docs" class="sgc-tab-panel is-active">
+    <div class="{% if rol != 'maestro' %}sgc-grid-split{% endif %}">
+      {% if rol != 'maestro' %}
+      <div class="sheet-box sheet-accent-amarillo">
+        <div class="sheet-head">
+          <h3>Subir Documento a Supabase</h3>
+          <i data-lucide="upload-cloud" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" action="{% url 'documento_subir' proyecto.pk %}" enctype="multipart/form-data" class="django-form">
+            {% csrf_token %}
+            {{ form_documento.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar en Expediente</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="only-actual">
+      <div class="sheet-box sheet-accent-rosa">
+        <div class="sheet-head">
+          <h3>Documentos Indexados en la Obra</h3>
+          <span class="mono" style="font-size:12px;color:var(--muted);">{{ documentos.count }} archivo{{ documentos.count|pluralize:"s" }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Tipo de Documento</th>
+                <th>Archivo</th>
+                <th>Fecha</th>
+                <th style="text-align:right;">Descarga</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in documentos %}
+              <tr>
+                <td><span class="sgc-badge">E{{ d.etapa }}</span></td>
+                <td style="font-weight:600;">{{ d.get_tipo_display }}</td>
+                <td class="mono" style="font-size:13px;">{{ d.nombre_archivo }}</td>
+                <td class="mono" style="font-size:12px;color:var(--muted);">{{ d.fecha }}</td>
+                <td style="text-align:right;">
+                  <a href="{% url 'documento_descargar' d.pk %}" target="_blank" class="btn" style="min-height:36px;padding:0 12px;font-size:12px;">
+                    <i data-lucide="download" class="icon-sm"></i>
+                    <span>Descargar</span>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" style="text-align:center;color:var(--muted);padding:34px;">Aún no hay planos ni documentos digitalizados en esta obra.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      </div>
+
+      <div class="only-archivero">
+        <div class="sheet-box sheet-accent-rosa">
+          <div class="sheet-head">
+            <h3>Documentos del Expediente (Vista Carpeta)</h3>
+            <span class="mono" style="font-size:12px;color:var(--muted);">{{ documentos.count }} archivo{{ documentos.count|pluralize:"s" }}</span>
+          </div>
+          <div class="sheet-body">
+            <div id="proyecto-detail-files-grid" class="files-grid" style="margin-top:0;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Checklist Trámites -->
+  <section id="tab-tramites" class="sgc-tab-panel">
+    <div class="{% if rol != 'maestro' %}sgc-grid-split{% endif %}">
+      {% if rol != 'maestro' %}
+      <div class="sheet-box sheet-accent-verde">
+        <div class="sheet-head">
+          <h3>Agregar Trámite al Checklist</h3>
+          <i data-lucide="plus-square" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" action="{% url 'tramite_crear' proyecto.pk %}" class="django-form">
+            {% csrf_token %}
+            {{ form_tramite.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Registrar Trámite</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sheet-box sheet-accent-verde">
+        <div class="sheet-head">
+          <h3>Checklist Normativo por Etapa</h3>
+          <span class="mono" style="font-size:12px;color:var(--muted);">{{ tramites.count }} trámite{{ tramites.count|pluralize:"s" }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Etapa</th>
+                <th>Trámite / Dependencia</th>
+                <th>Folio</th>
+                <th>Estatus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in tramites %}
+              <tr>
+                <td><span class="sgc-badge">Etapa {{ t.etapa }}</span></td>
+                <td>
+                  <div style="font-weight:600;">{{ t.tipo_tramite }}</div>
+                  <div class="mono" style="font-size:12px;color:var(--muted);">
+                    {{ t.dependencia }}{% if t.fecha_ingreso %} · {{ t.fecha_ingreso }}{% endif %}
+                  </div>
+                </td>
+                <td class="mono" style="font-size:13px;">{{ t.folio|default:"—" }}</td>
+                <td>
+                  {% if rol != 'maestro' %}
+                  <form method="post" action="{% url 'tramite_cambiar_estatus' t.pk %}" style="margin:0;">
+                    {% csrf_token %}
+                    <select name="estatus" class="select" style="min-height:38px;padding:6px 34px 6px 10px;font-size:13px;" onchange="this.form.submit()">
+                      <option value="pendiente" {% if t.estatus == 'pendiente' %}selected{% endif %}>Pendiente</option>
+                      <option value="en proceso" {% if t.estatus == 'en proceso' %}selected{% endif %}>En proceso</option>
+                      <option value="aprobado" {% if t.estatus == 'aprobado' %}selected{% endif %}>Aprobado</option>
+                      <option value="rechazado" {% if t.estatus == 'rechazado' %}selected{% endif %}>Rechazado</option>
+                    </select>
+                  </form>
+                  {% else %}
+                  <span class="sgc-badge {% if t.estatus == 'aprobado' %}b-verde{% elif t.estatus == 'rechazado' %}b-rosa{% else %}b-amarillo{% endif %}">
+                    {{ t.get_estatus_display }}
+                  </span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:34px;">No hay trámites registrados en este proyecto.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: Pagos y Rayas -->
+  {% if rol != 'maestro' %}
+  <section id="tab-pagos" class="sgc-tab-panel">
+    <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));margin-bottom:20px;">
+      <div class="kpi-box kpi-verde">
+        <span class="kpi-label">Ingresos Cliente</span>
+        <div class="kpi-val" style="color:var(--verde);">${{ total_ingresos|intcomma }}</div>
+      </div>
+      <div class="kpi-box kpi-rosa">
+        <span class="kpi-label">Gastos y Rayas</span>
+        <div class="kpi-val" style="color:var(--rosa);">${{ total_egresos|intcomma }}</div>
+      </div>
+      <div class="kpi-box kpi-negro">
+        <span class="kpi-label">Balance de Obra</span>
+        <div class="kpi-val">${{ saldo_obra|intcomma }}</div>
+      </div>
+    </div>
+
+    <div class="sgc-grid-split">
+      <div class="sheet-box sheet-accent-negro">
+        <div class="sheet-head">
+          <h3>Registrar Pago / Raya</h3>
+          <i data-lucide="receipt" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" action="{% url 'pago_registrar' proyecto.pk %}" class="django-form">
+            {% csrf_token %}
+            {{ form_pago.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar Movimiento</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="sheet-box sheet-accent-negro">
+        <div class="sheet-head">
+          <h3>Historial de Movimientos</h3>
+          <a href="{% url 'exportar_pagos_csv' proyecto.pk %}" class="btn btn-quiet" style="min-height:36px;padding:0 12px;font-size:12px;">
+            <i data-lucide="file-spreadsheet" class="icon-sm"></i>
+            <span>Exportar CSV</span>
+          </a>
+        </div>
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Concepto</th>
+                <th style="text-align:right;">Monto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in pagos %}
+              <tr>
+                <td class="mono" style="font-size:12.5px;">{{ p.fecha }}</td>
+                <td><span class="sgc-badge">{{ p.get_tipo_movimiento_display }}</span></td>
+                <td>{{ p.concepto }}</td>
+                <td class="mono" style="text-align:right;font-weight:700;">${{ p.monto|intcomma }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:34px;">Sin movimientos financieros registrados.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- TAB 4: Bitácora e Incidencias -->
+  <section id="tab-obra" class="sgc-tab-panel">
+    <div class="sgc-grid-equal">
+      <div class="sheet-box sheet-accent-morado">
+        <div class="sheet-head">
+          <h3>Bitácora de Supervisión en Campo</h3>
+          <a href="{% url 'bitacora_incidencias' %}" class="btn btn-quiet" style="min-height:34px;padding:0 10px;font-size:11.5px;">Ir a Bitácora</a>
+        </div>
+        <div class="sheet-body">
+          {% for b in bitacoras %}
+          <div style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px;">
+            <div class="mono" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;">
+              <strong>{{ b.empleado.nombre }}</strong>
+              <span>{{ b.fecha }}</span>
+            </div>
+            <p style="font-size:14px;">{{ b.descripcion_avance }}</p>
+          </div>
+          {% empty %}
+          <p style="color:var(--muted);font-size:14px;">Sin registros en bitácora para esta obra.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="sheet-box sheet-accent-amarillo">
+        <div class="sheet-head">
+          <h3>Incidencias y Lecciones Aprendidas</h3>
+          <span class="mono" style="font-size:12px;color:var(--muted);">{{ incidencias.count }}</span>
+        </div>
+        <div class="sheet-body">
+          {% for i in incidencias %}
+          <div style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px;">
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:4px;">{{ i.titulo_tecnico }}</div>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:8px;">{{ i.descripcion }}</p>
+            {% if i.leccion_aprendida %}
+            <div style="border:1px solid var(--ink);background:var(--plaster);padding:10px 12px;font-size:13px;">
+              <strong>Lección aprendida:</strong> {{ i.leccion_aprendida }}
+            </div>
+            {% endif %}
+          </div>
+          {% empty %}
+          <p style="color:var(--muted);font-size:14px;">No se han reportado incidencias en esta obra.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: Equipo / Proveedores -->
+  <section id="tab-contactos" class="sgc-tab-panel">
+    <div class="{% if rol != 'maestro' %}sgc-grid-split{% endif %}">
+      {% if rol != 'maestro' %}
+      <div class="sheet-box sheet-accent-negro">
+        <div class="sheet-head">
+          <h3>Vincular Proveedor / Maestro</h3>
+          <i data-lucide="user-plus" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" action="{% url 'proyecto_asignar_contacto' proyecto.pk %}" class="django-form">
+            {% csrf_token %}
+            {{ form_contacto.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="link" class="icon-sm"></i>
+              <span>Vincular a Obra</span>
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sheet-box sheet-accent-negro">
+        <div class="sheet-head">
+          <h3>Equipo y Proveedores Asignados</h3>
+          <span class="mono" style="font-size:12px;color:var(--muted);">{{ contactos_obra.count }}</span>
+        </div>
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Rol en esta obra</th>
+                <th>Teléfono</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for pc in contactos_obra %}
+              <tr>
+                <td style="font-weight:700;">{{ pc.contacto.nombre }}</td>
+                <td><span class="sgc-badge">{{ pc.contacto.get_tipo_display }}</span></td>
+                <td>{{ pc.rol_en_obra }}</td>
+                <td class="mono" style="font-size:13px;">{{ pc.contacto.telefono }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" style="text-align:center;color:var(--muted);padding:34px;">Sin contactos externos vinculados a esta obra.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+{{ documentos_archivero|json_script:"proyecto-detail-docs-data" }}
+<script>
+  function switchExpTab(tabId, btnEl) {
+    document.querySelectorAll('.sgc-tab-panel').forEach(p => p.classList.remove('is-active'));
+    document.querySelectorAll('.sgc-tab-btn').forEach(b => b.classList.remove('is-active'));
+    const target = document.getElementById(tabId);
+    if (target) target.classList.add('is-active');
+    if (btnEl) btnEl.classList.add('is-active');
+    try {
+      sessionStorage.setItem('sgc_active_tab_{{ proyecto.pk }}', tabId);
+    } catch (e) {}
+  }
+
+  function renderProyectoDetailFilesGrid() {
+    const grid = document.getElementById('proyecto-detail-files-grid');
+    const dataEl = document.getElementById('proyecto-detail-docs-data');
+    if (!grid || !dataEl) return;
+
+    let docs = [];
+    try { docs = JSON.parse(dataEl.textContent || '[]'); } catch (e) {}
+    grid.innerHTML = '';
+
+    if (!docs.length) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <i data-lucide="folder-open" class="icon"></i>
+          <h3>Esta carpeta está vacía</h3>
+          <p>Use el panel izquierdo para subir planos, licencias o fotografías a Supabase Storage.</p>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+
+    const styles = {
+      cad: { label: 'Plano CAD', ext: 'DWG', cls: 't-cad', icon: 'compass' },
+      pdf: { label: 'Documento PDF', ext: 'PDF', cls: 't-pdf', icon: 'file-text' },
+      img: { label: 'Foto o render', ext: 'IMG', cls: 't-img', icon: 'image' },
+      doc: { label: 'Documento', ext: 'DOC', cls: 't-doc', icon: 'file-spreadsheet' }
+    };
+
+    docs.forEach(doc => {
+      const st = styles[doc.type] || styles.doc;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'doc-card';
+      card.onclick = function () {
+        if (typeof window.openSgcDocPreview === 'function') {
+          window.openSgcDocPreview(doc, {
+            gavIdx: 0,
+            path: 'Gaveta 01: Proyectos Activos / {{ proyecto.nombre_obra|escapejs }}',
+            code: 'PRY-{{ proyecto.pk|stringformat:"03d" }}',
+            folderTitle: '{{ proyecto.nombre_obra|escapejs }}'
+          });
+        }
+      };
+      card.innerHTML = `
+        <span class="doc-top">
+          <span class="doc-type ${st.cls}">
+            <i data-lucide="${st.icon}" class="icon-sm"></i>
+            ${st.ext}
+          </span>
+          <span class="doc-code"></span>
+        </span>
+        <span class="doc-name"></span>
+        <span class="doc-notes"></span>
+        <span class="doc-foot">
+          <span class="doc-meta"></span>
+          <span class="view">Ver <i data-lucide="arrow-up-right" class="icon-sm"></i></span>
+        </span>
+      `;
+      card.querySelector('.doc-code').textContent = doc.typeLabel || st.label;
+      card.querySelector('.doc-name').textContent = doc.name;
+      card.querySelector('.doc-notes').textContent = doc.notes;
+      card.querySelector('.doc-meta').textContent = `${doc.author} · ${doc.date}`;
+      grid.appendChild(card);
+    });
+    if (window.lucide) lucide.createIcons();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderProyectoDetailFilesGrid();
+    try {
+      const hashTab = window.location.hash ? window.location.hash.slice(1) : '';
+      const saved = (hashTab && document.getElementById(hashTab))
+        ? hashTab
+        : sessionStorage.getItem('sgc_active_tab_{{ proyecto.pk }}');
+      if (saved && document.getElementById(saved)) {
+        const btn = document.querySelector(`.sgc-tab-btn[data-tab="${saved}"]`);
+        switchExpTab(saved, btn);
+      }
+    } catch (e) {}
+  });
+</script>
+{% endblock %}

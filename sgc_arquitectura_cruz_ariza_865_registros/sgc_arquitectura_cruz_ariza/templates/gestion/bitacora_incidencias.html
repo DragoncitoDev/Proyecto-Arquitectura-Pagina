@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}Bitácora y Lecciones Aprendidas · Despacho Arq. Cruz Ariza Simon{% endblock %}
+{% block app_attrs %}data-gav="4"{% endblock %}
+{% block archivero_path %}Archivero / Gaveta 04: BITÁCORA Y LECCIONES{% endblock %}
+{% block archivero_crumbs %}{{ incidencias|length }} ficha{{ incidencias|length|pluralize:"s" }} técnica{{ incidencias|length|pluralize:"s" }}{% endblock %}
+
+{% block content %}
+<div class="gav-band">
+  <div class="gav-band-left">
+    <a href="{% url 'dashboard' %}" class="btn btn-oncolor">
+      <i data-lucide="arrow-left" class="icon-sm"></i>
+      <span>Archivero</span>
+    </a>
+    <h2 class="gav-title">
+      <span class="gav-num">04</span>
+      <span>Bitácora y Lecciones Aprendidas</span>
+    </h2>
+  </div>
+  <div class="gav-band-right">
+    <span class="gav-count">{{ incidencias|length }} ficha{{ incidencias|length|pluralize:"s" }} técnica{{ incidencias|length|pluralize:"s" }}</span>
+  </div>
+</div>
+
+<main class="sgc-page">
+  <form method="get" class="filter-bar">
+    <input type="text" name="q" value="{{ q }}" class="input" placeholder="Buscar criterios técnicos (ej. claro 8m, cimentación, dosificación)...">
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="search" class="icon-sm"></i>
+      <span>Buscar</span>
+    </button>
+    {% if q %}
+    <a href="{% url 'bitacora_incidencias' %}" class="btn btn-quiet">Limpiar</a>
+    {% endif %}
+  </form>
+
+  <div class="{% if rol == 'arquitecto' or rol == 'maestro' %}sgc-grid-split{% endif %}">
+    {% if rol == 'arquitecto' or rol == 'maestro' %}
+    <div style="display:flex;flex-direction:column;gap:20px;">
+      <section class="sheet-box sheet-accent-morado">
+        <div class="sheet-head">
+          <h3>1. Registrar Avance en Bitácora</h3>
+          <i data-lucide="clipboard-edit" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" class="django-form">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_registro" value="bitacora">
+            {{ form_bitacora.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;">
+              <i data-lucide="check" class="icon-sm"></i>
+              <span>Guardar en Bitácora</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="sheet-box sheet-accent-amarillo">
+        <div class="sheet-head">
+          <h3>2. Reportar Incidencia / Lección</h3>
+          <i data-lucide="lightbulb" class="icon-sm"></i>
+        </div>
+        <div class="sheet-body">
+          <form method="post" class="django-form">
+            {% csrf_token %}
+            <input type="hidden" name="tipo_registro" value="incidencia">
+            {{ form_incidencia.as_p }}
+            <button type="submit" class="btn btn-primary" style="width:100%;background:var(--amarillo);color:var(--ink);">
+              <i data-lucide="file-check" class="icon-sm"></i>
+              <span>Guardar Ficha Técnica</span>
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+    {% endif %}
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ink);padding-bottom:10px;">
+        <h3 style="font-size:18px;font-weight:700;">Fichas de Lecciones Aprendidas e Incidencias</h3>
+        <span class="mono" style="font-size:12px;color:var(--muted);">Base de Conocimiento Técnico</span>
+      </div>
+
+      {% for inc in incidencias %}
+      <article class="sheet-box {% if inc.resuelta %}sheet-accent-verde{% else %}sheet-accent-rosa{% endif %}">
+        <div class="sheet-body">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <span class="sgc-badge {% if inc.resuelta %}b-verde{% else %}b-rosa{% endif %}" style="margin-bottom:8px;">
+                {% if inc.resuelta %}Resuelta y Documentada{% else %}Abierta en Revisión{% endif %}
+              </span>
+              <h4 style="font-size:18px;font-weight:700;letter-spacing:-0.015em;">{{ inc.titulo_tecnico }}</h4>
+              <div class="mono" style="font-size:12px;color:var(--muted);margin-top:4px;">
+                Obra: {{ inc.proyecto.nombre_obra }} · Reportó: {{ inc.empleado.nombre }} ({{ inc.fecha }})
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14.5px;">
+            <p><strong>Problema / Solicitud:</strong> {{ inc.descripcion }}</p>
+            {% if inc.solucion %}
+            <p><strong>Solución aplicada:</strong> {{ inc.solucion }}</p>
+            {% endif %}
+            {% if inc.leccion_aprendida %}
+            <div style="border:1px solid var(--ink);background:var(--plaster);padding:12px 14px;margin-top:4px;">
+              <div class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:4px;">
+                Criterio Técnico Reutilizable
+              </div>
+              <div style="font-weight:500;">{{ inc.leccion_aprendida }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="sheet-box" style="padding:36px;text-align:center;color:var(--muted);">
+        No se encontraron fichas técnicas con ese criterio.
+      </div>
+      {% endfor %}
+
+      {% if bitacoras %}
+      <div style="margin-top:18px;border-bottom:1px solid var(--ink);padding-bottom:10px;">
+        <h3 style="font-size:18px;font-weight:700;">Últimos Registros de Bitácora en Obra</h3>
+      </div>
+      <section class="sheet-box sheet-accent-morado">
+        <div class="table-wrap">
+          <table class="sgc-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Obra</th>
+                <th>Avance Reportado</th>
+                <th>Responsable</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in bitacoras %}
+              <tr>
+                <td class="mono" style="font-size:12.5px;white-space:nowrap;">{{ b.fecha }}</td>
+                <td style="font-weight:600;">{{ b.proyecto.nombre_obra }}</td>
+                <td>{{ b.descripcion_avance }}</td>
+                <td class="mono" style="font-size:12px;color:var(--muted);">{{ b.empleado.nombre }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Despacho de Arquitectura · SGC Cruz Ariza Simon{% endblock %}</title>
+  <link rel="icon" type="image/jpeg" href="{% static 'img/logo-arquitectura.jpg' %}?v=20261208">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/archivero.css' %}?v=20261208">
+  <link rel="stylesheet" href="{% static 'css/despacho.css' %}?v=20261208">
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('sgc_ui_mode');
+        document.documentElement.dataset.uiMode = (m === 'archivero') ? 'archivero' : 'actual';
+      } catch (e) {
+        document.documentElement.dataset.uiMode = 'actual';
+      }
+    })();
+  </script>
+  <script src="{% static 'js/lucide.min.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-search-url="{% url 'archivero_buscar' %}">
+{% if user.is_authenticated %}
+<div id="app-screen" {% block app_attrs %}{% endblock %}>
+  <header class="topbar">
+    <a href="{% url 'dashboard' %}" class="wordmark" style="display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:inherit;" title="Ir al panel central" onclick="if(document.documentElement.dataset.uiMode==='archivero' && typeof window.__archiveroShowCabinet==='function'){event.preventDefault();window.__archiveroShowCabinet();}">
+      <img src="{% static 'img/logo-arquitectura.jpg' %}?v=20261208" alt="Logo Despacho de Arquitectura Cruz Ariza Simon" class="wordmark-logo" height="42" style="height:42px;width:auto;">
+      <div class="wordmark-text">
+        <strong>Despacho de Arquitectura · Cruz Ariza Simon</strong>
+        <span class="only-actual">Archivero Central / Sistema de Gestión del Conocimiento</span>
+        <span class="only-archivero" id="topbar-subtitle-archivero">{% block archivero_path %}Archivero central / Vista general{% endblock %}</span>
+      </div>
+    </a>
+
+    <nav class="topbar-nav only-actual" aria-label="Navegación principal">
+      <a href="{% url 'dashboard' %}" class="nav-pill {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">
+        <i data-lucide="layout-grid" class="icon-sm"></i>
+        <span>Archivero</span>
+      </a>
+      <a href="{% url 'proyecto_list' %}" class="nav-pill {% if 'proyecto' in request.resolver_match.url_name %}is-active{% endif %}">
+        <i data-lucide="folder-kanban" class="icon-sm"></i>
+        <span>Proyectos</span>
+      </a>
+      <a href="{% url 'bitacora_incidencias' %}" class="nav-pill {% if request.resolver_match.url_name == 'bitacora_incidencias' %}is-active{% endif %}">
+        <i data-lucide="book-open-check" class="icon-sm"></i>
+        <span>Bitácora y Lecciones</span>
+      </a>
+      {% if user.is_superuser or user.perfil_empleado.rol != 'maestro' %}
+      <a href="{% url 'cliente_list' %}" class="nav-pill {% if 'cliente' in request.resolver_match.url_name %}is-active{% endif %}">
+        <i data-lucide="users" class="icon-sm"></i>
+        <span>Clientes</span>
+      </a>
+      <a href="{% url 'contacto_list' %}" class="nav-pill {% if 'contacto' in request.resolver_match.url_name %}is-active{% endif %}">
+        <i data-lucide="contact" class="icon-sm"></i>
+        <span>Directorio</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="topbar-mid only-archivero">
+      <p class="crumbs" id="header-crumbs">{% block archivero_crumbs %}Cinco gavetas · un solo archivo{% endblock %}</p>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="ui-mode-switch" role="group" aria-label="Selector de diseño">
+        <button type="button" class="ui-mode-btn" data-ui-choice="actual" onclick="window.setSgcUiMode('actual')" title="Diseño clásico actual">
+          <i data-lucide="layout-dashboard" class="icon-sm"></i>
+          <span class="ui-mode-label">Actual</span>
+        </button>
+        <button type="button" class="ui-mode-btn" data-ui-choice="archivero" onclick="window.setSgcUiMode('archivero')" title="Diseño Archivero 3D interactivo">
+          <i data-lucide="gallery-horizontal-end" class="icon-sm"></i>
+          <span class="ui-mode-label">Archivero 3D</span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-quiet only-archivero" onclick="window.openSearchModal()" title="Buscar en todo el archivero">
+        <i data-lucide="search" class="icon-sm"></i>
+        <span class="label">Buscar</span>
+        <span class="kbd">/</span>
+      </button>
+      <span class="user-chip" title="{{ user.get_full_name|default:user.username }}">
+        {{ user.get_full_name|default:user.username }}
+        {% if user.perfil_empleado %}
+          · {{ user.perfil_empleado.get_rol_display }}
+        {% elif user.is_superuser %}
+          · Arquitecto Titular
+        {% endif %}
+      </span>
+      <form method="post" action="{% url 'logout' %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-quiet" title="Cerrar sesión">
+          <i data-lucide="log-out" class="icon-sm"></i>
+          <span class="label">Salir</span>
+        </button>
+      </form>
+    </div>
+  </header>
+
+  {% if messages %}
+  <div class="alerts-stack">
+    {% for message in messages %}
+    <div class="sgc-alert alert-{{ message.tags|default:'info' }}" role="alert">
+      <span>{{ message }}</span>
+      <button type="button" class="sgc-alert-close" onclick="this.parentElement.remove()" aria-label="Cerrar alerta">
+        <i data-lucide="x" class="icon-sm"></i>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<!-- Modal Vista Previa (Archivero 3D) -->
+<div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+  <div class="modal-sheet wide">
+    <div class="modal-accent" id="preview-accent"></div>
+    <div class="modal-head">
+      <div style="min-width:0;">
+        <h3 id="preview-title">Documento</h3>
+        <p class="kicker" id="preview-path">Archivero Central</p>
+      </div>
+      <button type="button" class="modal-close" id="preview-close-btn" onclick="window.closePreviewModal()" aria-label="Cerrar vista previa">
+        <i data-lucide="x" class="icon"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="meta-grid">
+        <div><span>Tipo</span><b id="preview-type">—</b></div>
+        <div><span>Referencia</span><b id="preview-author">—</b></div>
+        <div><span>Fecha</span><b id="preview-date">—</b></div>
+      </div>
+      <div id="preview-body" class="preview-body"></div>
+      <div class="preview-notes">
+        <p>Notas del expediente</p>
+        <p id="preview-notes"></p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <a href="#" id="preview-expediente-btn" class="btn btn-quiet hidden">
+        <i data-lucide="folder-open" class="icon-sm"></i>
+        <span>Ir al expediente</span>
+      </a>
+      <div class="right">
+        <a href="#" id="preview-download-btn" target="_blank" class="btn hidden">
+          <i data-lucide="download" class="icon-sm"></i>
+          <span>Descargar</span>
+        </a>
+        <button type="button" class="btn btn-primary" onclick="window.closePreviewModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Buscador Global (Archivero 3D) -->
+<div id="search-modal" class="modal top hidden" role="dialog" aria-modal="true" aria-labelledby="search-title">
+  <div class="modal-sheet wide">
+    <div class="modal-accent" id="search-accent"></div>
+    <div class="modal-head" style="align-items:center;">
+      <div style="flex:1;min-width:0;">
+        <p class="kicker" id="search-title">Buscar en las cinco gavetas</p>
+        <div class="search-input-wrap" style="margin-top:6px;">
+          <i data-lucide="search" class="icon"></i>
+          <input type="text" id="search-modal-input" class="search-input" oninput="window.runGlobalSearch(this.value)" placeholder="Proyecto, cliente, plano, trámite o lección..." aria-label="Buscar en el archivo">
+          <span class="kbd">Esc</span>
+        </div>
+      </div>
+      <button type="button" class="modal-close" onclick="window.closeSearchModal()" aria-label="Cerrar buscador" style="margin-left:12px;">
+        <i data-lucide="x" class="icon"></i>
+      </button>
+    </div>
+    <div class="modal-body" style="padding-top:8px;padding-bottom:12px;">
+      <div id="search-modal-results" class="search-results">
+        <p class="search-hint">Escriba para buscar proyectos, planos, trámites, clientes o lecciones aprendidas.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Aviso flotante -->
+<div id="toast-box" class="toast hidden" role="status" aria-live="polite">
+  <span id="toast-text">Listo</span>
+</div>
+{% else %}
+  {% if messages %}
+  <div class="alerts-stack" style="position:fixed;top:16px;right:16px;left:auto;max-width:440px;z-index:90;">
+    {% for message in messages %}
+    <div class="sgc-alert alert-{{ message.tags|default:'info' }}" role="alert">
+      <span>{{ message }}</span>
+      <button type="button" class="sgc-alert-close" onclick="this.parentElement.remove()" aria-label="Cerrar alerta">
+        <i data-lucide="x" class="icon-sm"></i>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block unauthenticated_content %}{% endblock %}
+{% endif %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  });
+</script>
+<script src="{% static 'js/archivero_hibrido.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

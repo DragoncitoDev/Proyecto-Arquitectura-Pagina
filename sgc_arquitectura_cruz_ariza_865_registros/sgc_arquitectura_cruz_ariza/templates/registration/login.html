@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Acceso · Despacho Arq. Cruz Ariza Simon{% endblock %}
+
+{% block unauthenticated_content %}
+<div id="login-screen">
+  <section class="login-brand">
+    <div>
+      <div class="login-brand-logo">
+        <img src="{% static 'img/logo-arquitectura.jpg' %}?v=20261208" alt="Logo Despacho de Arquitectura Cruz Ariza Simon" class="login-logo" height="58" style="height:58px;width:auto;">
+      </div>
+      <h1 class="display">El archivo del despacho, en orden.</h1>
+      <p class="sub">Proyectos, planos, permisos, bitácoras y administración en un solo lugar. Encuentre el expediente correcto y guárdelo sin fricción.</p>
+      <div class="login-index" aria-hidden="true">
+        <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span>
+      </div>
+    </div>
+    <footer><strong>Despacho Arq. Cruz Ariza Simon</strong> · Sistema de Gestión del Conocimiento · PostgreSQL &amp; Supabase Storage</footer>
+  </section>
+
+  <section class="login-side">
+    <div class="login-sheet">
+      <div class="head">
+        <span class="sgc-kicker">Acceso Operativo</span>
+        <h2>Entrar al archivero</h2>
+      </div>
+      <div class="login-body">
+        {% if form.errors %}
+        <div class="sgc-alert alert-error" role="alert">
+          <span>Usuario o contraseña incorrectos. Verifica tus credenciales.</span>
+        </div>
+        {% endif %}
+
+        <form method="post" style="display:flex;flex-direction:column;gap:16px;">
+          {% csrf_token %}
+          <div class="field">
+            <label for="id_username">Usuario</label>
+            <input type="text" name="username" id="id_username" class="input" required autofocus autocomplete="username" placeholder="Ej. arquitecto, auxiliar, maestro">
+          </div>
+          <div class="field">
+            <label for="id_password">Contraseña</label>
+            <input type="password" name="password" id="id_password" class="input" required autocomplete="current-password" placeholder="••••••••">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;min-height:50px;">
+            <span>Entrar al archivero</span>
+            <i data-lucide="arrow-right" class="icon"></i>
+          </button>
+        </form>
+
+        <div class="divider">Roles del despacho</div>
+        <p class="demo-note">Arquitecto Titular · Auxiliar Administrativa · Maestro de Obra</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

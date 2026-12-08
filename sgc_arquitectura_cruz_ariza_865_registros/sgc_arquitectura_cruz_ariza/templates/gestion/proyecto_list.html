@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% block title %}Proyectos y Expedientes · Despacho Arq. Cruz Ariza Simon{% endblock %}
+{% block app_attrs %}data-gav="1"{% endblock %}
+{% block archivero_path %}Archivero / Gaveta 01: PROYECTOS ACTIVOS{% endblock %}
+{% block archivero_crumbs %}{{ proyectos|length }} expediente{{ proyectos|length|pluralize:"s" }}{% endblock %}
+
+{% block content %}
+<div class="only-actual" style="flex:1;display:flex;flex-direction:column;">
+<div class="gav-band">
+  <div class="gav-band-left">
+    <a href="{% url 'dashboard' %}" class="btn btn-oncolor">
+      <i data-lucide="arrow-left" class="icon-sm"></i>
+      <span>Archivero</span>
+    </a>
+    <h2 class="gav-title">
+      <span class="gav-num">01</span>
+      <span>Proyectos y Expedientes</span>
+    </h2>
+  </div>
+  <div class="gav-band-right">
+    <span class="gav-count">{{ proyectos|length }} expediente{{ proyectos|length|pluralize:"s" }}</span>
+    {% if rol != 'maestro' %}
+    <a href="{% url 'proyecto_create' %}" class="btn btn-oncolor">
+      <i data-lucide="folder-plus" class="icon-sm"></i>
+      <span>Nuevo Proyecto</span>
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<main class="sgc-page">
+  <form method="get" class="filter-bar">
+    <input type="text" name="q" value="{{ q }}" class="input" placeholder="Buscar por obra, ubicación o cliente...">
+    <select name="estatus" class="select">
+      <option value="">Todos los estatus</option>
+      <option value="activo" {% if estatus == 'activo' %}selected{% endif %}>En curso</option>
+      <option value="pausado" {% if estatus == 'pausado' %}selected{% endif %}>Pausado</option>
+      <option value="cerrado" {% if estatus == 'cerrado' %}selected{% endif %}>Cerrado</option>
+    </select>
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="search" class="icon-sm"></i>
+      <span>Filtrar</span>
+    </button>
+    {% if q or estatus %}
+    <a href="{% url 'proyecto_list' %}" class="btn btn-quiet">Limpiar</a>
+    {% endif %}
+  </form>
+
+  <section class="sheet-box sheet-accent-rosa">
+    <div class="table-wrap">
+      <table class="sgc-table">
+        <thead>
+          <tr>
+            <th>Código / Obra</th>
+            <th>Cliente</th>
+            <th>Etapa Actual</th>
+            <th>Estatus</th>
+            <th style="text-align:right;">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in proyectos %}
+          <tr>
+            <td>
+              <div class="mono" style="font-size:11.5px;color:var(--muted);">PRY-{{ p.pk|stringformat:"03d" }}</div>
+              <div style="font-weight:700;font-size:15px;">{{ p.nombre_obra }}</div>
+              <div style="font-size:13px;color:var(--muted);">{{ p.ubicacion }}</div>
+            </td>
+            <td style="font-weight:500;">{{ p.cliente.nombre }}</td>
+            <td><span class="sgc-badge">{{ p.get_etapa_actual_display }}</span></td>
+            <td>
+              <span class="sgc-badge {% if p.estatus == 'activo' %}b-verde{% elif p.estatus == 'pausado' %}b-amarillo{% else %}b-morado{% endif %}">
+                {{ p.get_estatus_display }}
+              </span>
+            </td>
+            <td style="text-align:right;">
+              <a href="{% url 'proyecto_detail' p.pk %}" class="btn btn-primary" style="min-height:38px;padding:0 14px;font-size:12.5px;">
+                <i data-lucide="folder-open" class="icon-sm"></i>
+                <span>Abrir Expediente</span>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--muted);padding:38px;">Sin proyectos registrados con los criterios actuales.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- Modo Archivero 3D: Carrusel CoverFlow de Proyectos -->
+<div class="only-archivero archivero-shell">
+  <section id="view-carousel" class="view view-in">
+    <div class="gav-band">
+      <div class="gav-band-left">
+        <a href="{% url 'dashboard' %}" class="btn btn-oncolor">
+          <i data-lucide="arrow-left" class="icon-sm"></i>
+          <span>Cerrar gaveta</span>
+        </a>
+        <h2 class="gav-title">
+          <span class="gav-num">01</span>
+          <span>PROYECTOS ACTIVOS</span>
+        </h2>
+      </div>
+      <div class="gav-band-right">
+        <span class="gav-count" id="pry-drawer-count">{{ proyectos|length }} expediente{{ proyectos|length|pluralize:"s" }}</span>
+        {% if rol != 'maestro' %}
+        <a href="{% url 'proyecto_create' %}" class="btn btn-oncolor">
+          <i data-lucide="folder-plus" class="icon-sm"></i>
+          <span>Nueva carpeta</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <form method="get" class="archivero-filter-strip">
+      <input type="text" name="q" value="{{ q }}" class="input" placeholder="Filtrar carpeta por obra, ubicación o cliente...">
+      <select name="estatus" class="select">
+        <option value="">Todos los estatus</option>
+        <option value="activo" {% if estatus == 'activo' %}selected{% endif %}>En curso</option>
+        <option value="pausado" {% if estatus == 'pausado' %}selected{% endif %}>Pausado</option>
+        <option value="cerrado" {% if estatus == 'cerrado' %}selected{% endif %}>Cerrado</option>
+      </select>
+      <button type="submit" class="btn btn-primary">
+        <i data-lucide="search" class="icon-sm"></i>
+        <span>Filtrar</span>
+      </button>
+      {% if q or estatus %}
+      <a href="{% url 'proyecto_list' %}" class="btn btn-quiet">Limpiar</a>
+      {% endif %}
+    </form>
+
+    <div class="carousel-stage" id="pry-coverflow-stage">
+      <button type="button" class="carousel-arrow carousel-arrow-prev" id="pry-prev-btn" title="Carpeta anterior (flecha izquierda)" aria-label="Carpeta anterior">
+        <i data-lucide="chevron-left" class="icon"></i>
+      </button>
+      <div id="pry-coverflow-track" class="carousel-track"></div>
+      <button type="button" class="carousel-arrow carousel-arrow-next" id="pry-next-btn" title="Carpeta siguiente (flecha derecha)" aria-label="Carpeta siguiente">
+        <i data-lucide="chevron-right" class="icon"></i>
+      </button>
+      <div class="stage-rule" aria-hidden="true"></div>
+    </div>
+
+    <div class="carousel-foot">
+      <div class="selected-line">
+        <div>
+          <h3 class="selected-title" id="pry-selected-title">—</h3>
+          <p class="selected-meta" id="pry-selected-meta">—</p>
+        </div>
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="pry-open-btn">
+            <i data-lucide="folder-open" class="icon-sm"></i>
+            <span class="long">Abrir carpeta</span><span class="short">Abrir</span>
+          </button>
+          {% if rol != 'maestro' %}
+          <a href="{% url 'proyecto_create' %}" class="btn">
+            <i data-lucide="folder-plus" class="icon-sm"></i>
+            <span class="long">Nueva carpeta</span><span class="short">Nueva</span>
+          </a>
+          {% endif %}
+          <button type="button" class="btn" onclick="window.openSearchModal()">
+            <i data-lucide="search" class="icon-sm"></i>
+            <span class="long">Buscar</span><span class="short">Buscar</span>
+          </button>
+          <span class="action-hint">← → mover · Enter abrir</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{{ archivero_proyectos|json_script:"archivero-proyectos-data" }}
+{% endblock %}
