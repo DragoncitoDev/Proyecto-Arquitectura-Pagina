@@ -1,0 +1,10 @@
+venv/
+**/venv/
+.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.sqlite3
+.git/
+sgc_arquitectura_cruz_ariza_865_registros/Base html/
+sgc_arquitectura_cruz_ariza_865_registros/sgc_arquitectura_cruz_ariza/logo arquitectura.jpg
