@@ -1,8 +1,10 @@
 venv/
 .venv/
 __pycache__/
+**/__pycache__/
 *.pyc
 *.pyo
 *.sqlite3
+staticfiles/
 .git/
 logo arquitectura.jpg

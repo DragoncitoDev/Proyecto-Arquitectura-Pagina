@@ -3,10 +3,7 @@
   "builds": [
     {
       "src": "sgc_arquitectura_cruz_ariza_865_registros/sgc_arquitectura_cruz_ariza/config/wsgi.py",
-      "use": "@vercel/python",
-      "config": {
-        "runtime": "python3.12"
-      }
+      "use": "@vercel/python"
     }
   ],
   "routes": [
